@@ -1,0 +1,27 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+
+build/
+dist/
+*.spec
+
+outputs/
+IG_Forensic_Exports/
+*.xlsx
+*.csv
+*.json
+hashes_sha256.txt
+
+.env
+.venv/
+venv/
+env/
+
+# Local session/cookie artifacts must never be committed.
+session-*
+sessions/
+*.sqlite
+*.sqlite3
+*.db
