@@ -1,8 +1,11 @@
 # IG Forensic Exporter
 
-Aplicación de escritorio para Windows que usa **Instaloader** para exportar listas
-de seguidores y seguidos de un perfil de Instagram al que la sesión autenticada
-pueda acceder.
+Aplicación de escritorio para Windows que exporta seguidores y seguidos de un
+perfil de Instagram a CSV/XLSX usando una sesión persistente de Chromium
+controlada por Playwright.
+
+La autenticación se realiza manualmente dentro del navegador visible. La app no
+guarda usuario ni contraseña.
 
 ## Instalación
 
@@ -12,32 +15,55 @@ pueda acceder.
 3. Ejecuta `INSTALAR.bat`.
 4. Ejecuta `EJECUTAR.bat`.
 
-## Uso
+`INSTALAR.bat` instala las dependencias Python y descarga Chromium para
+Playwright con:
 
-1. Escribe tu nombre de usuario de Instagram sin `@` y tu contraseña.
-   No uses el correo electrónico en el campo de usuario.
-2. Pulsa "Iniciar sesión".
-   - Si tienes 2FA, la aplicación solicitará el código.
-   - La contraseña NO se guarda.
-   - Si dejas marcada la opción de sesión, se guarda una cookie de sesión local.
-3. Si Instagram pide checkpoint o bloquea el login:
-   - pulsa "Crear sesión desde navegador";
-   - indica el navegador que usarás, por ejemplo `chrome`;
-   - si aún no iniciaste sesión, responde "No" para abrir Instagram;
-   - inicia sesión manualmente y completa cualquier aviso de seguridad;
-   - cierra todas las ventanas de ese navegador;
-   - vuelve a pulsar "Crear sesión desde navegador";
-   - indica el mismo navegador y responde "Sí" para importar la sesión.
-4. Escribe el perfil objetivo sin @.
-5. Elige carpeta de salida.
-6. Usa:
-   - Exportar seguidores
-   - Exportar seguidos
-   - Exportar ambos + análisis
+`python -m playwright install chromium`
+
+## Login
+
+1. Pulsa `Abrir Instagram / Iniciar sesión`.
+2. Se abrirá una ventana Chromium administrada por Playwright.
+3. Inicia sesión manualmente en Instagram.
+4. Completa manualmente cualquier 2FA, CAPTCHA, checkpoint o aviso de seguridad.
+5. Cuando puedas navegar normalmente en Instagram, vuelve a la app.
+6. Pulsa `Verificar sesión`.
+7. La interfaz mostrará uno de estos estados:
+   - `Sesión activa`
+   - `Sesión no autenticada`
+   - `Sesión expirada`
+
+La sesión queda guardada en el perfil persistente local de Chromium:
+
+`%APPDATA%\IGForensicExporter\browser_profile\`
+
+Ese perfil contiene cookies sensibles y debe tratarse como una credencial.
+
+## Cambiar cuenta o borrar sesión local
+
+Pulsa `Cambiar cuenta / Cerrar sesión local`. La app pedirá confirmación antes
+de borrar el perfil persistente local.
+
+Esto no cierra sesiones de Instagram en Chrome, Edge, teléfono u otros
+dispositivos. Solo borra la sesión local usada por esta herramienta.
+
+## Exportación
+
+1. Verifica que el estado sea `Sesión activa`.
+2. Escribe el perfil objetivo sin `@`.
+3. Elige carpeta de salida.
+4. Usa:
+   - `Exportar seguidores`
+   - `Exportar seguidos`
+   - `Exportar ambos + análisis`
+
+La app obtiene solamente información que la cuenta autenticada puede ver
+normalmente. Si el perfil es privado y la cuenta no tiene acceso, se mostrará un
+error y la adquisición se detendrá.
 
 ## Archivos generados
 
-Con "ambos + análisis":
+Con `Exportar ambos + análisis`:
 
 - `followers.csv`
 - `following.csv`
@@ -52,53 +78,39 @@ Los CSV se escriben con UTF-8 BOM para abrirlos cómodamente en Excel.
 
 ## Nota forense importante
 
-El SHA-256 acredita que un archivo no ha cambiado desde que fue hasheado.
-No acredita que Instagram haya entregado el 100 % de la lista.
+El SHA-256 acredita que un archivo no ha cambiado desde que fue hasheado. No
+acredita que Instagram haya entregado el 100 % de la lista.
 
 Instagram puede aplicar:
+
 - rate limiting;
 - checkpoints;
 - bloqueos temporales;
 - restricciones sobre perfiles privados;
-- cambios en endpoints internos.
+- cambios en endpoints internos o respuestas de red.
 
-Si aparece `401 Unauthorized` con `Please wait a few minutes before you try again`,
-detén los intentos, espera 30-60 minutos y revisa Instagram desde el navegador o
-teléfono de la cuenta para completar cualquier aviso de seguridad.
+Si aparece `429 Too Many Requests` o un aviso de espera, detén los intentos y
+revisa Instagram manualmente desde el Chromium de la app o desde el teléfono de
+la cuenta. Si hubo varios intentos seguidos, puede requerir esperar antes de
+volver a probar.
 
-Si aparece `Checkpoint required`, completa la verificación oficial en Instagram
-desde el navegador o teléfono. La app puede abrir el enlace y copiarlo al
-portapapeles, pero la verificación debe completarse manualmente en Instagram.
-
-Si aparece `429 Too Many Requests`, Instagram limitó temporalmente las consultas
-desde esa cuenta, sesión o IP. Cierra la app y espera; si hubo varios intentos
-seguidos, puede requerir 12-24 horas antes de volver a probar.
+La herramienta no implementa bypasses de CAPTCHA, 2FA, checkpoints, rate limits,
+fingerprinting, proxies ni mecanismos para ocultar automatización.
 
 Conserva el directorio original como RAW y analiza una copia.
 
-## Seguridad
-
-El archivo de sesión se guarda en:
-
-`%APPDATA%\IGForensicExporter\sessions\`
-
-Ese archivo contiene cookies de autenticación. Debe tratarse como una credencial:
-no lo envíes por correo, mensajería ni lo compartas con terceros.
-
-## Uso autorizado
-
-Utiliza la herramienta únicamente sobre cuentas/datos a los que tengas acceso
-legítimo y conforme a la normativa y políticas aplicables.
-
-
 ## Opcional: crear un .EXE
 
-Si prefieres usarlo como ejecutable independiente, después de instalar las
-dependencias ejecuta `CREAR_EXE.bat`.
+Ejecuta `CREAR_EXE.bat`.
 
 El resultado quedará en:
 
 `dist\IG_Forensic_Exporter.exe`
 
-PyInstaller compila el programa en tu propio equipo Windows; no necesitas
-pagar ninguna licencia.
+Playwright necesita Chromium instalado en la máquina donde se ejecute. En un
+equipo nuevo, antes de abrir el EXE instala Chromium con:
+
+`python -m playwright install chromium`
+
+Si prefieres evitar ese paso, ejecuta la aplicación con `EJECUTAR.bat` después
+de correr `INSTALAR.bat` en la misma carpeta.
